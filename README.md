@@ -1,5 +1,9 @@
 # Production-Ready Hybrid RAG Assistant
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://hybridrag-7ggbjjblv2wat6wnkcgppv.streamlit.app/)
+
+**Live Demo:** [https://hybridrag-7ggbjjblv2wat6wnkcgppv.streamlit.app/](https://hybridrag-7ggbjjblv2wat6wnkcgppv.streamlit.app/)
+
 A clean, production-structured Retrieval-Augmented Generation (RAG) app built with:
 
 - **LLM**: [Groq API](https://console.groq.com/keys) (`openai/gpt-oss-120b` default, streaming SSE, retry/backoff)
