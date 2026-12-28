@@ -6,6 +6,7 @@ Run locally:
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
 import sqlite3
@@ -44,14 +45,20 @@ STARTER_QUESTIONS = [
 
 
 def _bridge_streamlit_secrets() -> None:
-    """Copy top-level string/number/bool Streamlit secrets into os.environ before loading Settings."""
+    """Sync top-level Streamlit secrets into os.environ, invalidating cached Settings on change."""
+    changed = False
     try:
         secrets = st.secrets
         for key, value in secrets.items():
-            if isinstance(value, (str, int, float, bool)) and key not in os.environ:
-                os.environ[key] = str(value)
+            if isinstance(value, (str, int, float, bool)):
+                str_val = str(value)
+                if os.environ.get(key) != str_val:
+                    os.environ[key] = str_val
+                    changed = True
     except Exception:  # noqa: BLE001 - missing secrets.toml is expected during local runs
         return
+    if changed:
+        get_settings.cache_clear()
 
 
 def _check_access_gate(expected_key: str) -> bool:
@@ -107,38 +114,64 @@ def _render_citations(citations: list[dict] | list[Citation]) -> None:
 
 
 def _handle_uploads(service: RAGService, uploaded_files) -> None:
+    """Auto-index newly uploaded files once per content hash and persist clear feedback."""
     settings = service.settings
     upload_dir = settings.upload_path
     upload_dir.mkdir(parents=True, exist_ok=True)
     max_bytes = settings.max_upload_mb * 1024 * 1024
 
-    indexed = 0
+    processed: set[str] = st.session_state.setdefault("processed_uploads", set())
+    feedback: list[tuple[str, str]] = st.session_state.setdefault("upload_feedback", [])
+
+    indexed_sources: list[str] = []
+    any_new = False
+
     for uf in uploaded_files:
         filename = Path(uf.name).name
+        data = uf.getvalue()
+        digest = hashlib.sha256(data).hexdigest()[:16] if data else "empty"
+        upload_key = f"{filename}:{len(data)}:{digest}"
+        if upload_key in processed:
+            continue
+
+        any_new = True
+        processed.add(upload_key)
+
         suffix = Path(filename).suffix.lower()
         if suffix not in SUPPORTED_EXTENSIONS:
-            st.sidebar.error(f"Unsupported file type: {filename}")
+            feedback.append(("error", f"Unsupported file type: {filename}"))
             continue
-        data = uf.getvalue()
         if len(data) > max_bytes:
-            st.sidebar.error(f"{filename} exceeds {settings.max_upload_mb} MB limit.")
+            feedback.append(("error", f"{filename} exceeds {settings.max_upload_mb} MB limit."))
             continue
         if not data:
-            st.sidebar.error(f"{filename} is empty.")
+            feedback.append(("error", f"{filename} is empty."))
             continue
 
         dest = upload_dir / filename
         dest.write_bytes(data)
         res = service.ingest_path(dest, force=True)
-        if res.files_indexed:
-            indexed += 1
-            st.sidebar.success(f"Indexed {filename} ({res.total_chunks_added} chunks)")
-        else:
-            detail = res.results[0].detail if res.results else "No extractable text"
-            st.sidebar.warning(f"Skipped {filename}: {detail}")
+        item = res.results[0] if res.results else None
 
-    if indexed:
-        st.rerun()
+        if res.files_indexed:
+            indexed_sources.append(filename)
+            feedback.append(("success", f"Indexed **{filename}** ({res.total_chunks_added} chunks)"))
+        elif item and item.status == "failed":
+            feedback.append(("error", f"Failed to index **{filename}**: {item.detail}"))
+        else:
+            detail = (item.detail if item else None) or "No extractable text"
+            if "no extractable text" in detail.lower() and suffix == ".pdf":
+                detail = "No extractable text found (is this a scanned/image-only PDF?)"
+            feedback.append(("warning", f"Skipped **{filename}**: {detail}"))
+
+    if any_new:
+        # Keep only the latest 4 status lines so the sidebar stays tidy
+        st.session_state["upload_feedback"] = feedback[-4:]
+        # Auto-focus the newly uploaded file so questions like "summarize this" hit it directly
+        if len(indexed_sources) == 1:
+            st.session_state["source_filter_select"] = indexed_sources[0]
+        if indexed_sources:
+            st.rerun()
 
 
 def main() -> None:
@@ -184,15 +217,29 @@ def main() -> None:
             accept_multiple_files=True,
             label_visibility="collapsed",
         )
-        if uploaded and st.button("Index uploaded files", use_container_width=True, type="primary"):
-            with st.spinner("Chunking & embedding…"):
+        if uploaded:
+            with st.spinner("Indexing uploaded files…"):
                 _handle_uploads(service, uploaded)
+
+        for level, msg in st.session_state.get("upload_feedback", []):
+            if level == "success":
+                st.success(msg)
+            elif level == "error":
+                st.error(msg)
+            else:
+                st.warning(msg)
 
         st.divider()
         st.subheader("Knowledge Base")
         docs = service.list_documents()
         source_options = ["All documents"] + [d.source for d in docs]
-        selected_source = st.selectbox("Filter by source", source_options)
+        if st.session_state.get("source_filter_select") not in source_options:
+            st.session_state["source_filter_select"] = "All documents"
+        selected_source = st.selectbox(
+            "Filter by source",
+            source_options,
+            key="source_filter_select",
+        )
         source_filter = None if selected_source == "All documents" else selected_source
 
         if not docs:
@@ -265,6 +312,14 @@ def main() -> None:
             answer = st.write_stream(token_iter)
             t_end = time.perf_counter()
 
+            answer_text = str(answer or "").strip()
+            if not answer_text:
+                answer_text = (
+                    "The model returned an empty response. Try asking a more specific question "
+                    "or switching `GROQ_MODEL` to `openai/gpt-oss-20b` / `qwen/qwen3.8-27b`."
+                )
+                st.warning(answer_text)
+
             gen_ms = round((t_end - t_gen_start) * 1000, 1)
             total_ms = round((t_end - t_start) * 1000, 1)
             telemetry = f"Retrieval: {retrieval_ms}ms · Generation: {gen_ms}ms · Total: {total_ms}ms"
@@ -276,7 +331,7 @@ def main() -> None:
             messages.append(
                 {
                     "role": "assistant",
-                    "content": str(answer),
+                    "content": answer_text,
                     "citations": serialized_citations,
                     "telemetry": telemetry,
                 }

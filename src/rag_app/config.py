@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     groq_api_key: str = Field(default="", description="Groq API key for chat completions.")
     groq_model: str = Field(default="openai/gpt-oss-120b")
     groq_temperature: float = Field(default=0.1, ge=0.0, le=2.0)
-    groq_max_tokens: int = Field(default=1024, ge=64, le=8192)
+    groq_max_tokens: int = Field(default=2048, ge=64, le=8192)
     groq_timeout_seconds: float = Field(default=30.0, ge=5.0, le=120.0)
 
     # Embeddings (local ONNX — Groq does not offer an embeddings endpoint)
