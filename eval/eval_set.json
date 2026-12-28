@@ -1,0 +1,32 @@
+[
+  {
+    "question": "What is the home office setup stipend and how do I get it approved?",
+    "expected_source": "acme_handbook.md",
+    "expected_keywords": ["1,200", "Expensify", "manager"]
+  },
+  {
+    "question": "How many vacation days roll over to the next year?",
+    "expected_source": "acme_handbook.md",
+    "expected_keywords": ["5", "vacation"]
+  },
+  {
+    "question": "What is the refund window for annual subscriptions?",
+    "expected_source": "acme_handbook.md",
+    "expected_keywords": ["14 calendar days", "annual"]
+  },
+  {
+    "question": "How do I troubleshoot error code ERR-401?",
+    "expected_source": "api_runbook.md",
+    "expected_keywords": ["ERR-401", "Bearer", "ak_live_"]
+  },
+  {
+    "question": "What causes ERR-429 and how should clients retry?",
+    "expected_source": "api_runbook.md",
+    "expected_keywords": ["ERR-429", "Retry-After", "backoff"]
+  },
+  {
+    "question": "What is the acknowledgment SLA and PIR deadline for SEV-1 outages?",
+    "expected_source": "api_runbook.md",
+    "expected_keywords": ["15 minutes", "48 hours", "SEV-1"]
+  }
+]

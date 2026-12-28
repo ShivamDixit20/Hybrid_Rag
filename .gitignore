@@ -1,0 +1,24 @@
+# Environment & secrets
+.env
+.env.local
+.streamlit/secrets.toml
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Persistent RAG data (keep sample_docs tracked)
+data/chroma_db/
+data/uploads/
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/

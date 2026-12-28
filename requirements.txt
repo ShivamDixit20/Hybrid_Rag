@@ -1,0 +1,13 @@
+# Streamlit Community Cloud requirements
+# Note: pysqlite3-binary is only installed on Linux to satisfy ChromaDB's sqlite3 >= 3.35 requirement.
+streamlit>=1.40.0
+chromadb>=1.0.0
+fastembed>=0.6.0
+groq>=0.18.0
+pydantic>=2.10.0
+pydantic-settings>=2.7.0
+pypdf>=5.1.0
+rank-bm25>=0.2.2
+tenacity>=9.0.0
+python-dotenv>=1.0.1
+pysqlite3-binary>=0.5.4; sys_platform == "linux"

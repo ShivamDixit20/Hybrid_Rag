@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Production RAG Assistant</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar: Knowledge Base -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">R</div>
+        <div>
+          <h1>Hybrid RAG</h1>
+          <p class="subtitle">Groq · ChromaDB · BM25</p>
+        </div>
+      </div>
+
+      <div id="status-card" class="status-card loading">
+        <span class="dot"></span>
+        <span id="status-text">Checking status…</span>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span>Upload Document</span>
+          <span class="pill">PDF · MD · TXT</span>
+        </div>
+        <label id="dropzone" class="dropzone" for="file-input">
+          <input id="file-input" type="file" accept=".pdf,.md,.markdown,.txt" hidden />
+          <strong>Drop file here</strong>
+          <span>or click to browse &amp; index</span>
+        </label>
+        <div id="upload-feedback" class="feedback hidden"></div>
+      </div>
+
+      <div class="panel docs-panel">
+        <div class="panel-header">
+          <span>Knowledge Base</span>
+          <button id="refresh-docs" class="icon-btn" title="Refresh documents">↻</button>
+        </div>
+        <div class="filter-row">
+          <select id="source-filter" aria-label="Filter by source document">
+            <option value="">All documents</option>
+          </select>
+        </div>
+        <ul id="doc-list" class="doc-list">
+          <li class="empty-docs">No documents indexed yet.</li>
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <a href="/docs" target="_blank" rel="noopener">API Swagger Docs ↗</a>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="chat-main">
+      <header class="chat-header">
+        <div>
+          <h2>Ask your documents</h2>
+          <p id="model-badge" class="meta">Hybrid retrieval (Vector + BM25 + RRF) with inline citations</p>
+        </div>
+        <button id="clear-chat" class="secondary-btn">Clear chat</button>
+      </header>
+
+      <section id="messages" class="messages">
+        <div id="welcome" class="welcome">
+          <h3>Grounded answers, zero guesswork.</h3>
+          <p>Every response is retrieved via dense vector search + BM25 keyword matching, fused with Reciprocal Rank Fusion, and cited inline.</p>
+          <div class="suggestions">
+            <button class="suggestion-chip">What is the remote work stipend and approval process?</button>
+            <button class="suggestion-chip">How do I troubleshoot error code ERR-401 in the API?</button>
+            <button class="suggestion-chip">What is the refund window for annual subscriptions?</button>
+            <button class="suggestion-chip">Summarize the incident response SLA for SEV-1 outages</button>
+          </div>
+        </div>
+      </section>
+
+      <form id="query-form" class="composer">
+        <textarea
+          id="question-input"
+          rows="1"
+          placeholder="Ask a question about your indexed documents…"
+          required
+        ></textarea>
+        <button id="send-btn" type="submit" class="primary-btn">Send</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
